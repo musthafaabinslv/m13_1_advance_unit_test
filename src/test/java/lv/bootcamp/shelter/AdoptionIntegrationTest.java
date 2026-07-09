@@ -1,5 +1,4 @@
 package lv.bootcamp.shelter;
-
 import lv.bootcamp.shelter.client.NotificationClient;
 import lv.bootcamp.shelter.dto.AdoptionRequest;
 import lv.bootcamp.shelter.dto.AnimalCreateRequest;
@@ -12,8 +11,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
 
-// TODO: add imports as you write the test (e.g. assertThat, verify)
 
 /**
  * Task: Integration test with @SpringBootTest.
@@ -34,12 +34,33 @@ class AdoptionIntegrationTest {
 
     @Test
     void adoptionFlow_shouldPersistStatusAndNotifyExternalSystem() {
-        // TODO:
-        // 1. Create a new animal via animalService.create() — assert status is AVAILABLE
-        // 2. Adopt it via animalService.adopt() with an email address
-        // 3. Assert the returned response has status ADOPTED
-        // 4. Verify notificationClient.sendAdoptionNotification() was called
-        //    with the correct animalId, name, and email
-        // 5. Re-fetch the animal via animalService.findById() and assert it is still ADOPTED
+
+        AnimalCreateRequest createRequest = new AnimalCreateRequest(
+                        "Rex",
+                        AnimalType.DOG,
+                        "Labrador",
+                        3,
+                        "Friendly dog"
+                );
+
+        AnimalResponse created = animalService.create(createRequest);
+        assertThat(created.status()).isEqualTo(AnimalStatus.AVAILABLE);
+        Long animalId = created.id();
+        AdoptionRequest adoptionRequest = new AdoptionRequest(
+                        animalId,
+                        "John",
+                        "john@example.com"
+                );
+
+        AnimalResponse adopted = animalService.adopt(adoptionRequest);
+        assertThat(adopted.status()).isEqualTo(AnimalStatus.ADOPTED);
+        verify(notificationClient).sendAdoptionNotification(
+                        animalId,
+                        "Rex",
+                        "john@example.com"
+                );
+        AnimalResponse fromDatabase = animalService.findById(animalId);
+        assertThat(fromDatabase.status()).isEqualTo(AnimalStatus.ADOPTED);
+
     }
 }
